@@ -27,13 +27,13 @@
             </nav>
         </div>
         <iframe title="vacs Status" src="https://status.vacs.network/embed-badges/live-status?align=end" width="190"
-            height="30" loading="lazy" style="color-scheme: dark; background-color: #0f0f0f"></iframe>
+            height="30" loading="lazy"></iframe>
     </header>
     <main>
         <div>
             <div class="title">
                 <p>vacs</p>
-                <p onclick="play()" onmouseover="playDelayed()" onmouseout="cancelTimeout()">/vɐks/</p>
+                <p id="pronunciation">/vɐks/</p>
             </div>
             <p class="desc">
                 ...is an open-source, cross-platform <b>Ground-To-Ground</b><br>
@@ -42,18 +42,18 @@
             <div class="download">
                 <div class="button">
                     <p id="download-button">Download latest</p>
-                    <div class="select" data-open="false" onclick="this.dataset.open = this.dataset.open !== 'true'">
+                    <div class="select" id="download-select" data-open="false">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="m6 9 6 6 6-6" />
                         </svg>
                         <div class="dropdown">
-                            <p onclick="download('windows')">Windows</p>
-                            <p onclick="download('linux-rpm')">Linux rpm</p>
-                            <p onclick="download('linux-deb')">Linux deb</p>
-                            <p onclick="download('linux-appimage')">Linux AppImage</p>
-                            <p onclick="download('macos-silicon')">Apple Silicon</p>
-                            <p onclick="download('macos-intel')">Apple Intel</p>
+                            <p data-target="windows">Windows</p>
+                            <p data-target="linux-rpm">Linux rpm</p>
+                            <p data-target="linux-deb">Linux deb</p>
+                            <p data-target="linux-appimage">Linux AppImage</p>
+                            <p data-target="macos-silicon">Apple Silicon</p>
+                            <p data-target="macos-intel">Apple Intel</p>
                         </div>
                     </div>
                 </div>
