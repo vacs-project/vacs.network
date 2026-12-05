@@ -19,6 +19,8 @@ a {
 iframe {
     border: none;
     overflow: hidden;
+    color-scheme: dark;
+    background-color: #0f0f0f;
 }
 
 body {

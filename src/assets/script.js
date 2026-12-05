@@ -52,6 +52,19 @@ function download(target) {
     document.location = downloadLink;
 }
 
+const pronunciation = document.getElementById("pronunciation");
+pronunciation.addEventListener("click", play);
+pronunciation.addEventListener("mouseover", playDelayed);
+pronunciation.addEventListener("mouseout", cancelTimeout);
+
+const downloadSelect = document.getElementById("download-select");
+downloadSelect.addEventListener("click", () => {
+    downloadSelect.dataset.open = downloadSelect.dataset.open !== "true";
+});
+for (const option of downloadSelect.querySelectorAll("[data-target]")) {
+    option.addEventListener("click", () => download(option.dataset.target));
+}
+
 downloadButton.addEventListener("click", async () => {
     let detectedKey = await detectPlatform();
     download(detectedKey);
