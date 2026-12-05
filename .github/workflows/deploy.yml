@@ -1,0 +1,97 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+permissions: {}
+
+# Queue pushes so that the newest build is always the one tagged last.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/vacs-project/site-vacs-network
+
+jobs:
+  publish:
+    name: Publish and sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write # to push the artifact and its signature to ghcr.io
+      id-token: write # for the keyless cosign signature
+    steps:
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+
+      # Installs the cosign version this installer release pins, so Dependabot moves both.
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pack the site
+        run: |
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format=posix \
+            --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime \
+            -C src -cf - . | gzip -n > "$RUNNER_TEMP/site.tar.gz"
+
+      - name: Log in to ghcr.io
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      # The host deploys what the main tag points at, so main moves only after signing.
+      - name: Push
+        id: push
+        working-directory: ${{ runner.temp }}
+        run: |
+          digest="$(oras push "$IMAGE:sha-$GITHUB_SHA" \
+            --artifact-type application/vnd.vacs.site.v1 \
+            --annotation "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --format json \
+            site.tar.gz:application/vnd.vacs.site.layer.v1.tar+gzip | jq -r .digest)"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Sign
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "$IMAGE@$DIGEST"
+
+      - name: Verify the signature as the host does
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          cosign verify \
+            --certificate-identity "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/.github/workflows/deploy.yml@refs/heads/main" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-github-workflow-repository "$GITHUB_REPOSITORY" \
+            --certificate-github-workflow-trigger push \
+            "$IMAGE@$DIGEST" > /dev/null
+
+      - name: Tag main
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: oras tag "$IMAGE@$DIGEST" main
+
+  # The host keeps three releases and re-verifies a pinned one against the registry,
+  # so many more deploys (artifact plus signature each) stay here.
+  cleanup:
+    name: Delete old package versions
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write # to delete package versions
+    steps:
+      - uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
+        with:
+          package-name: site-vacs-network
+          package-type: container
+          min-versions-to-keep: 60
