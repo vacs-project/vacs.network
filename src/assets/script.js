@@ -29,21 +29,19 @@ function cancelTimeout() {
 }
 
 async function fetchDownloadLinks() {
-    const res = await fetch("https://api.github.com/repos/vacs-project/vacs/releases/latest", {
-        headers: { Accept: "application/vnd.github+json" },
-    });
-    if (!res.ok) return;
+    const res = await fetch("https://vacs.network/version/latest");
+    if (!res.ok || res.status === 204) return;
 
     const data = await res.json();
-    for (const element of data.assets) {
+    for (const element of data.downloads) {
         const os = files.find((f) => element.name.endsWith(f[1]));
 
         if (os === undefined) continue;
 
-        downloadLinks[os[0]] = element.browser_download_url;
+        downloadLinks[os[0]] = element.url;
     }
 
-    downloadButton.innerHTML = downloadButton.innerHTML.replace("latest", data.tag_name.replace("vacs-client-", ""));
+    downloadButton.innerHTML = downloadButton.innerHTML.replace("latest", `v${data.version}`);
 }
 fetchDownloadLinks();
 
