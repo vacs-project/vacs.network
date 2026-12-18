@@ -19,7 +19,6 @@ function play() {
 
 function playDelayed() {
     timeout = setTimeout(play, 150);
-    console.log(timeout);
 }
 
 function cancelTimeout() {
